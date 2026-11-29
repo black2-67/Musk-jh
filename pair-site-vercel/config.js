@@ -12,4 +12,4 @@
 // You can also set it without editing this file: Vercel lets you
 // redeploy after editing config.js in the GitHub repo.
 
-window.AXO_API_URL = 'https://YOUR-RAILWAY-APP.up.railway.app';
+window.AXO_API_URL = 'https://web-production-330f973f.up.railway.app';
