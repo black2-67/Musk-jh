@@ -28,4 +28,11 @@ module.exports = {
   // number, no +> to link by code instead of scanning a QR code.
   usePairing: process.env.USE_PAIRING === '1',
   pairingNumber: process.env.PAIRING_NUMBER || '',
+
+  // Auto group profile picture (group-pfp.js): day 6am, night 6pm PKT,
+  // Members count updates on join/leave. The bot must be an admin in
+  // the group. Set GROUP_PFP_JID in Railway to skip the invite lookup,
+  // e.g. GROUP_PFP_JID=120363123456789012@g.us
+  groupPfpInviteCode: process.env.GROUP_PFP_INVITE_CODE || 'JCF9r6lVgOS2vugOHjmv2B',
+  groupPfpJid: process.env.GROUP_PFP_JID || '',
 };
