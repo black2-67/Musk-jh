@@ -25,6 +25,7 @@ const {
 
 const config = require('./config');
 const { loadCommands, findCommand } = require('./commands');
+const { startGroupPfp } = require('./group-pfp');
 
 // In-memory state shared with commands (resets on restart — that is fine
 // for a starter; a database comes later, once you need saved settings).
@@ -33,6 +34,7 @@ const state = { mode: config.mode };
 // Counts failed connection attempts so reconnects back off instead of
 // hammering WhatsApp. Reset when a connection succeeds.
 let reconnectAttempts = 0;
+let groupPfpStarted = false;
 
 function ask(question) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -92,6 +94,11 @@ async function startBot() {
     if (connection === 'open') {
       reconnectAttempts = 0;
       console.log(`✅ ${config.botName} is connected! Send ${config.prefix}menu in WhatsApp to try it.`);
+      // Auto group picture: day 6am / night 6pm PKT, Members count on join/leave.
+      if (!groupPfpStarted) {
+        groupPfpStarted = true;
+        try { startGroupPfp(sock, config); } catch (e) { console.log('[group-pfp] Could not start:', e.message); }
+      }
     }
     if (connection === 'close') {
       const statusCode = lastDisconnect?.error?.output?.statusCode;
