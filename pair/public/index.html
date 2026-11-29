@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AXO MD — Pairing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0f14;
+    color: #e8eef4;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .card {
+    width: 100%;
+    max-width: 430px;
+    background: #121a24;
+    border: 1px solid #22303f;
+    border-radius: 20px;
+    padding: 28px 24px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+  }
+  .logo {
+    width: 56px; height: 56px; border-radius: 16px;
+    background: #25d366; color: #06281a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 800; margin-bottom: 16px;
+  }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  h1 span { color: #25d366; }
+  p.sub { color: #9fb0c0; font-size: 14px; margin-bottom: 20px; line-height: 1.5; }
+  label { display: block; font-size: 13px; color: #9fb0c0; margin-bottom: 6px; }
+  input {
+    width: 100%; padding: 14px; font-size: 17px;
+    background: #0b0f14; color: #fff;
+    border: 1px solid #2b3b4c; border-radius: 12px; outline: none;
+  }
+  input:focus { border-color: #25d366; }
+  .hint { font-size: 12px; color: #7c8da0; margin: 6px 0 16px; }
+  button {
+    width: 100%; padding: 14px; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 12px; cursor: pointer;
+  }
+  button.primary { background: #25d366; color: #06281a; }
+  button.primary:disabled { background: #1d4d33; color: #8fb8a2; cursor: wait; }
+  button.ghost {
+    background: transparent; color: #25d366;
+    border: 1px solid #25d366; margin-top: 10px;
+  }
+  #status { min-height: 20px; font-size: 14px; margin-top: 14px; text-align: center; }
+  #status.error { color: #ff7a7a; }
+  #status.ok { color: #25d366; }
+  #status.busy { color: #ffc857; }
+  #codeBox { display: none; text-align: center; margin-top: 18px; }
+  #code {
+    font-size: 34px; font-weight: 800; letter-spacing: 4px;
+    background: #0b0f14; border: 1px dashed #25d366; border-radius: 12px;
+    padding: 14px 10px; margin-bottom: 10px; user-select: all;
+  }
+  .steps { margin-top: 22px; border-top: 1px solid #22303f; padding-top: 18px; }
+  .steps h2 { font-size: 15px; margin-bottom: 10px; }
+  .steps ol { padding-left: 20px; color: #c3d0dd; font-size: 14px; line-height: 1.7; }
+  .steps code { background: #0b0f14; padding: 1px 6px; border-radius: 6px; color: #25d366; }
+  .warn {
+    margin-top: 18px; font-size: 12px; line-height: 1.5; color: #ffc857;
+    background: rgba(255, 200, 87, .08); border: 1px solid rgba(255, 200, 87, .3);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .footer { text-align: center; font-size: 12px; color: #5f7082; margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">A</div>
+    <h1><span>AXO</span> MD Pairing</h1>
+    <p class="sub">Link your WhatsApp number to the AXO bot. Enter your number, get a pairing code, and the bot starts working with the <b>/</b> prefix.</p>
+
+    <label for="phone">WhatsApp number (with country code)</label>
+    <input id="phone" type="tel" inputmode="numeric" placeholder="923001234567" autocomplete="tel">
+    <p class="hint">No + or spaces. Drop any leading 0 — e.g. use 923001234567, not 03001234567.</p>
+
+    <button class="primary" id="getCode">Get Pairing Code</button>
+
+    <div id="status"></div>
+
+    <div id="codeBox">
+      <div id="code">––––––––</div>
+      <button class="ghost" id="copyBtn">Copy Code</button>
+    </div>
+
+    <div class="steps">
+      <h2>How to pair</h2>
+      <ol>
+        <li>Enter your number above and tap <b>Get Pairing Code</b>.</li>
+        <li>On your phone open WhatsApp → <b>Settings → Linked Devices → Link a Device</b>.</li>
+        <li>Tap <b>Link with phone number instead</b> and enter the code.</li>
+        <li>Wait for “Connected” below — then send <code>/menu</code> in WhatsApp to try the bot.</li>
+      </ol>
+    </div>
+
+    <p class="warn">⚠️ Pair a <b>spare test number only</b> — never your main WhatsApp number. MD bots use unofficial methods and WhatsApp can ban numbers that use them.</p>
+    <p class="footer">AXO MD • prefix / • e.g. /menu, /ping, /sticker</p>
+  </div>
+
+<script>
+  const phoneInput = document.getElementById('phone');
+  const getBtn = document.getElementById('getCode');
+  const copyBtn = document.getElementById('copyBtn');
+  const statusEl = document.getElementById('status');
+  const codeBox = document.getElementById('codeBox');
+  const codeEl = document.getElementById('code');
+  let rawCode = '';
+  let pollTimer = null;
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text;
+    statusEl.className = kind || '';
+  }
+  function formatCode(code) {
+    const c = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+  }
+  function cleanPhone(v) {
+    return v.replace(/[\s\-().]/g, '').replace(/^\+/, '');
+  }
+
+  function pollStatus(phone) {
+    clearInterval(pollTimer);
+    pollTimer = setInterval(async () => {
+      try {
+        const r = await fetch('/api/status/' + encodeURIComponent(phone));
+        const d = await r.json();
+        if (d.status === 'connected') {
+          clearInterval(pollTimer);
+          setStatus('✅ Connected! Send /menu in WhatsApp — the bot is live.', 'ok');
+        }
+      } catch (e) { /* keep polling; a failed check is not an error */ }
+    }, 3000);
+  }
+
+  getBtn.addEventListener('click', async () => {
+    const phone = cleanPhone(phoneInput.value);
+    if (!phone) { setStatus('Enter your WhatsApp number first.', 'error'); return; }
+    getBtn.disabled = true;
+    getBtn.textContent = 'Generating…';
+    setStatus('Generating your pairing code…', 'busy');
+    codeBox.style.display = 'none';
+    try {
+      const r = await fetch('/api/pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone })
+      });
+      const d = await r.json();
+      if (!r.ok) { setStatus(d.error || 'Something went wrong. Try again.', 'error'); return; }
+      if (d.status === 'already-paired') { setStatus('✅ ' + d.message, 'ok'); return; }
+      rawCode = d.code;
+      codeEl.textContent = formatCode(d.code);
+      codeBox.style.display = 'block';
+      setStatus('Code generated — enter it in WhatsApp now. It expires in a few minutes.', 'busy');
+      pollStatus(phone);
+    } catch (e) {
+      setStatus('Could not reach the server. Is it running?', 'error');
+    } finally {
+      getBtn.disabled = false;
+      getBtn.textContent = 'Get Pairing Code';
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(rawCode);
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = 'Copy Code'; }, 2000);
+    } catch (e) {
+      // Fallback: select the code so the user can copy it manually.
+      const range = document.createRange();
+      range.selectNode(codeEl);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    }
+  });
+</script>
+</body>
+</html>

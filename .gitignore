@@ -1,0 +1,14 @@
+# Dependencies — reinstall with `npm install`
+node_modules/
+
+# Baileys login session — NEVER commit or share this.
+# Anyone with these files can use your WhatsApp account.
+session/
+sessions/
+
+# Logs and OS files
+*.log
+.DS_Store
+
+# Local env file with real numbers — never commit it.
+.env
